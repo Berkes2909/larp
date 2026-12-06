@@ -204,8 +204,25 @@ pub use watch::{
 
 pub mod hud_layout;
 
+<<<<<<< HEAD
 /// Initializes the host D3D12 device headlessly (without a window or swap chain)
 /// so offline tools can probe host limits and compile shaders and pipelines.
 pub fn init_headless() -> Result<(), String> {
     host::Host::init_headless().map(|_| ())
+=======
+/// Probes the host GPU descriptor heap limit and wave size so offline
+/// pre-warming produces the exact same cache keys as `larp run`.
+pub fn probe_shader_cache_host() {
+    descriptor::host::probe_view_limit();
+}
+
+/// Translates `container` into the configured shader cache if not already cached.
+pub fn warm_shader(container: &[u8]) -> Result<(), String> {
+    shader_cache::host_shader(container).map(|_| ())
+}
+
+/// Shaders found in the cache and translated since the start.
+pub fn shader_cache_counts() -> (u64, u64) {
+    shader_cache::counts()
+>>>>>>> pr-572
 }

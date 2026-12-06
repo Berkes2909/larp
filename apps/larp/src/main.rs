@@ -102,6 +102,9 @@ enum Command {
         /// Worker threads (default: every logical core).
         #[arg(long)]
         jobs: Option<usize>,
+        /// Save translated DXIL shaders into the runtime shader cache (`cache/shaders`).
+        #[arg(long, conflicts_with_all = ["validate", "pipelines", "list"])]
+        save_cache: bool,
     },
     /// Pre-compile cached shaders and listed D3D12 pipelines headlessly before launching the game.
     Prewarm {
@@ -208,13 +211,14 @@ fn main() -> Result<()> {
             pipelines,
             list,
             jobs,
+            save_cache,
         } => {
             // `LARP_VIEW_LIMIT=<null slot>`: translate as on a host whose view heap is capped
             // there, with the end of the title's slots that follows from it.
             if let Some(n) = std::env::var("LARP_VIEW_LIMIT").ok().and_then(|v| v.parse().ok()) {
                 larp_hle::translate_as_host(n);
             }
-            translate::run(paths, validate, pipelines, list, jobs)
+            translate::run(paths, validate, pipelines, list, jobs, save_cache)
         }
         Command::Prewarm { jobs, scan } => {
             let cfg = larp_core::Config::load()?;
@@ -332,6 +336,20 @@ mod tests {
                 assert!(scan.is_empty());
             }
             _ => panic!("expected Prewarm command"),
+        }
+    }
+
+    #[test]
+    fn translate_save_cache_conflicts_with_report_flags() {
+        assert!(Cli::try_parse_from(["larp", "translate", "--save-cache", "foo"]).is_ok());
+        assert!(
+            Cli::try_parse_from(["larp", "translate", "--save-cache", "--jobs", "4", "foo"]).is_ok()
+        );
+        for flag in ["--validate", "--pipelines", "--list"] {
+            assert!(
+                Cli::try_parse_from(["larp", "translate", "--save-cache", flag, "foo"]).is_err(),
+                "--save-cache must conflict with {flag}"
+            );
         }
     }
 }
